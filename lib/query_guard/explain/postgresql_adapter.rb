@@ -1,6 +1,7 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 require "json"
+require "timeout"
 
 module QueryGuard
   module Explain
@@ -67,6 +68,9 @@ module QueryGuard
         error_msg = "EXPLAIN query timed out after #{@timeout}s"
         log_warn(error_msg)
         raise TimeoutError, error_msg
+      rescue AdapterError
+        # Already a specific error (UnsupportedQueryError, TimeoutError, ...)
+        raise
       rescue StandardError => e
         log_warn("EXPLAIN execution failed: #{e.message}")
         raise AdapterError, "EXPLAIN execution failed: #{e.message}"
@@ -97,7 +101,9 @@ module QueryGuard
       #
       # @return [String] PostgreSQL version
       def server_version
-        execute_query("SELECT version()").first.first
+        result = execute_query("SELECT version()")
+        rows = result.respond_to?(:rows) ? result.rows : result
+        rows.first.first
       rescue StandardError => e
         raise ConnectionError, "Cannot connect to PostgreSQL: #{e.message}"
       end

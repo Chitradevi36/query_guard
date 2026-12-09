@@ -1,4 +1,4 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 module QueryGuard
   module Explain
@@ -186,6 +186,11 @@ module QueryGuard
 
     # Actionable signals extracted from query plan
     class PlanSignals
+      # Allow the nested spelling Explain::PlanSignals::PlanNode etc.
+      PlanNode = Explain::PlanNode
+      QueryPlan = Explain::QueryPlan
+      PlanSignals = self
+
       attr_reader :plan, :signals, :extracted_at
 
       def initialize(plan)
@@ -362,7 +367,7 @@ module QueryGuard
       # @param node [PlanNode] Node to check
       # @return [Boolean]
       def bitmap_scan?(node)
-        node.node_type.include?("Bitmap")
+        node.node_type == "Bitmap Heap Scan"
       end
 
       # Find inner scan node in nested loop (typically the rightmost scan)

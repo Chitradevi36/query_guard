@@ -1,612 +1,165 @@
-# QueryGuard: Migration Safety for Rails
+﻿# QueryGuard
 
-**Catch risky database changes before they reach production.**
+**Set query budgets per Rails controller action. Get warnings when requests exceed them.**
 
-QueryGuard automatically analyzes your Rails migrations in CI to detect safety issues, preventing schema problems from entering your codebase. Built with deep query intelligence and security features for comprehensive database safety.
+[![Gem Version](https://badge.fury.io/rb/query_guard.svg)](https://rubygems.org/gems/query_guard)
+[![Downloads](https://img.shields.io/gem/dt/query_guard)](https://rubygems.org/gems/query_guard)
+[![CI](https://github.com/Chitradevi36/query_guard/actions/workflows/queryguard.yml/badge.svg)](https://github.com/Chitradevi36/query_guard/actions)
+[![codecov](https://codecov.io/gh/Chitradevi36/query_guard/branch/main/graph/badge.svg)](https://codecov.io/gh/Chitradevi36/query_guard)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.txt)
 
-## 🎯 What Makes QueryGuard Different?
+QueryGuard is a performance linter for your database layer. You declare how many
+queries (and how much DB time) an action is allowed to use. When a request goes
+over, QueryGuard logs it, notifies you, or raises, depending on the mode you pick.
 
-**v1.0 Focus: Migration Safety + Query Security**
+```
+[QueryGuard::Budget] posts#index: Query count exceeded (48 > 10)
+[QueryGuard::Budget] posts#index: Total duration exceeded (312.4ms > 200ms)
+```
 
-QueryGuard runs in your CI pipeline to:
-- **Analyze Migrations**: Detect risky patterns like non-nullable columns without defaults, missing rollbacks, performance issues
-- **Detect Security Issues**: Monitor for SQL injection, unusual query patterns, data exfiltration, mass assignment attacks
-- **Monitor Query Performance**: Track slow queries and unusual database activity
+## Why QueryGuard?
+
+Bullet and Prosopite find N+1 patterns. QueryGuard answers a different question:
+*"Is this endpoint doing more database work than we agreed it should?"* Fifty
+perfectly eager-loaded queries are not an N+1, but they can still be too many.
+
+| | QueryGuard | Bullet | Prosopite |
+|---|:---:|:---:|:---:|
+| Per-action query count budget | yes | no | no |
+| Per-action DB time budget | yes | no | no |
+| Background job budgets | yes | no | no |
+| log / notify / raise enforcement | yes | partial | partial |
+| RSpec budget matcher | yes | no | no |
+| N+1 detection | no | yes | yes |
+
+They work well together. Use an N+1 detector to find patterns and QueryGuard to
+keep the totals from creeping back up.
 
 ## Installation
 
-Add QueryGuard to your Gemfile:
-
 ```ruby
-group :development, :test do
-  gem 'query_guard'
-end
+# Gemfile
+gem "query_guard", group: %i[development test]
 ```
-
-Then install and generate the initializer:
-
-```bash
-bundle install
-bundle exec rails generate query_guard:install
-```
-
-This creates `config/initializers/query_guard.rb` with essential configuration.
-
-## Configuration
-
-The default configuration works for most Rails applications. Edit `config/initializers/query_guard.rb` to customize:
-
-```ruby
-QueryGuard.configure do |config|
-  # Directory where migrations live (default: db/migrate)
-  config.migrations_directory = 'db/migrate'
-
-  # Environments to analyze (default: [:development, :test])
-  config.enabled_environments = [:development, :test]
-
-  # Max queries to check per request (prevent timeouts)
-  config.max_queries_per_request = 100
-
-  # Max query duration in ms before flagging as slow
-  config.max_duration_ms_per_query = 5000
-end
-```
-
-## Using QueryGuard
-
-### In CI (Recommended)
-
-Add to your CI workflow to check migrations automatically:
-
-```yaml
-# .github/workflows/db-safety.yml
-name: Database Safety
-on: [pull_request]
-
-jobs:
-  analyze:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:14
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        env:
-          POSTGRES_PASSWORD: postgres
-
-    steps:
-      - uses: actions/checkout@v3
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: 3.3.0
-          bundler-cache: true
-
-      - name: Analyze migrations
-        run: bundle exec queryguard analyze
-        env:
-          DATABASE_URL: postgres://postgres:postgres@localhost/test_db
-```
-
-### Locally
-
-```bash
-# Analyze migrations in your current environment
-bundle exec queryguard analyze
-
-# Get JSON output for integration with CI dashboards
-bundle exec queryguard analyze --format json
-```
-
-## JSON Output
-
-QueryGuard can output analysis results as JSON for integration with CI dashboards, security tools, or custom workflows:
-
-```bash
-bundle exec queryguard analyze --format json
-```
-
-### JSON Schema
-
-```json
-{
-  "status": "success",
-  "findings": [
-    {
-      "type": "risky_migration",
-      "severity": "high",
-      "message": "Adding non-nullable column without default",
-      "file": "db/migrate/20240101120000_add_user_status.rb",
-      "line": 4,
-      "context": {
-        "migration_name": "AddUserStatus",
-        "environment": "test"
-      }
-    }
-  ],
-  "metadata": {
-    "environment": "test",
-    "database": "postgresql",
-    "schema_version": "20240101120000"
-  }
-}
-```
-
-## What's Coming Next
-
-**v2.0 (Future)**
-- Query analysis for N+1 problems and missing indexes
-- Live application query monitoring
-- Performance recommendations based on actual query patterns
-- SaaS dashboard integration
-
-**v1.0** focuses exclusively on migration safety because:
-1. Migrations are deterministic and analyzable in CI
-2. Migration problems are expensive to fix in production
-3. This gives you immediate, measurable value
-
-For query monitoring in your application, see QueryGuard's query analysis (coming v2.0) or integrate with tools like:
-- [New Relic APM](https://newrelic.com)
-- [DataDog APM](https://www.datadoghq.com)
-- [Sentry Performance](https://sentry.io)
-
-## Development
-
-To set up the development environment:
-
-```bash
-git clone https://github.com/yourusername/query_guard.git
-cd query_guard
-bundle install
-bundle exec rake spec
-```
-
-All 186+ tests should pass. QueryGuard maintains 100% test coverage for core analysis logic.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
-
-## License
-
-MIT License - See [LICENSE.txt](LICENSE.txt) for details.
-
-## Support
-
-- **Issues**: [GitHub Issues](https://github.com/yourusername/query_guard/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/query_guard/discussions)
-- **Docs**: See [INDEX.md](INDEX.md) for complete documentation
-
----
-
-### Why QueryGuard?
-
-Database migrations are a critical part of your deployment pipeline. A single unsafe migration can:
-- Lock production tables for hours
-- Cause deployment failures requiring emergency rollbacks
-- Add months of technical debt to your schema
-
-QueryGuard catches these issues in CI, before they reach production.
-
-**Stop deploying database surprises.** Start using QueryGuard.
-=======
-QueryGuard fills a unique niche between traditional APMs and Rails profilers:
-
-- **vs Datadog APM**: Datadog excels at distributed tracing, logs/metrics correlation, and infrastructure monitoring, but is generic across languages. QueryGuard is **deeply Rails and ActiveRecord-aware**, providing schema intelligence and query budgets that Datadog doesn't offer.
-
-- **vs Skylight**: Skylight is an excellent Rails profiler with request timelines, deploy tracking, and background job support. QueryGuard complements this by adding **query budgets/SLOs per endpoint**, **schema-aware linting** (missing indexes, wide scans), and **first-class test/CI support** via RSpec matchers.
-
-- **vs Grafana**: Grafana provides powerful multi-signal visualization and metrics↔traces workflows via exemplars, but isn't Rails-specific. QueryGuard offers **Rails-native tooling** that works in development, tests, and production with minimal configuration.
-
-**QueryGuard's Focus**: SQL + Schema + Budget enforcement + Developer UX (console, tests, CI).
-
-## 📦 Installation
-
-Add to your Gemfile:
-
-```ruby
-gem "query_guard"
-```
-
-Then run:
 
 ```bash
 bundle install
 ```
 
-## ⚙️ Configuration
-
-Create an initializer at `config/initializers/query_guard.rb`:
-
-```ruby
-QueryGuard.configure do |config|
-  # Environments where QueryGuard should be active
-  config.enabled_environments = %i[development test production]
-
-  # === Budget System (New in v2) ===
-  # Define query budgets/SLOs for specific endpoints or jobs
-  
-  # Controller actions
-  config.budget.for("users#index", count: 10, duration_ms: 500)
-  config.budget.for("posts#show", count: 5, duration_ms: 200)
-  config.budget.for("admin/reports#dashboard", count: 50, duration_ms: 2000)
-  
-  # Background jobs
-  config.budget.for_job("EmailJob", count: 20, duration_ms: 1000)
-  config.budget.for_job("DataExportJob", count: 100, duration_ms: 5000)
-  
-  # Budget enforcement mode
-  config.budget.mode = :log       # :log (warn only), :notify (callback), :raise (exception)
-  
-  # Optional: callback for :notify mode
-  config.budget.on_violation = ->(key, violation) {
-    # Send to error tracker, metrics service, etc.
-    Honeybadger.notify("Budget violation", context: { key: key, violation: violation })
-  }
-
-  # === Legacy Limits (Still Supported) ===
-  config.max_queries_per_request = 100
-  config.max_duration_ms_per_query = 100.0
-  config.block_select_star = true
-  
-  # Ignore certain SQL patterns
-  config.ignored_sql = [
-    /^PRAGMA /i,
-    /^BEGIN/i,
-    /^COMMIT/i,
-    /^SHOW /i
-  ]
-
-  # === Security Features ===
-  config.enable_security = true
-  config.detect_sql_injection = true
-  config.detect_unusual_query_pattern = true
-  config.detect_data_exfiltration = true
-  config.detect_mass_assignment = true
-
-  # === Export Configuration ===
-  config.base_url = ENV["QUERY_GUARD_API_URL"]
-  config.api_key = ENV["QUERY_GUARD_API_KEY"]
-  config.project = "my_app"
-  config.env = Rails.env
-  
-  # Logging
-  config.raise_on_violation = false  # Set to true in CI
-  config.log_prefix = "[QueryGuard]"
-end
-```
-
-## 🚀 Features
-
-### 1. Query Budgets & SLOs
-
-Define query budgets for specific endpoints or background jobs:
-
-```ruby
-# In config/initializers/query_guard.rb
-QueryGuard.configure do |config|
-  # Set budgets for controller actions
-  config.budget.for("users#index", count: 10, duration_ms: 500)
-  config.budget.for("posts#show", count: 5, duration_ms: 200)
-  
-  # Set budgets for background jobs
-  config.budget.for_job("EmailJob", count: 20)
-  config.budget.for_job("ReportJob", count: 100, duration_ms: 5000)
-  
-  # Choose enforcement mode
-  config.budget.mode = :log  # Options: :log, :notify, :raise
-end
-```
-
-**Enforcement Modes**:
-
-- `:log` - Logs warnings when budgets are exceeded (default, safe for production)
-- `:notify` - Calls a custom callback for integration with error trackers
-- `:raise` - Raises an exception (useful in test/CI environments)
-
-**With Callbacks**:
-
-```ruby
-config.budget.mode = :notify
-config.budget.on_violation = ->(key, violation) {
-  # Send to your monitoring service
-  Datadog::Statsd.new.increment("query_guard.budget.exceeded", tags: ["endpoint:#{key}"])
-  
-  # Or send to error tracker
-  Sentry.capture_message("Budget exceeded", extra: { key: key, violation: violation })
-}
-```
-
-### 2. Trace API (Console & Testing)
-
-Manually trace query performance in any context:
-
-```ruby
-# In Rails console or tests
-result, report = QueryGuard.trace("load active users") do
-  User.where(active: true).limit(100).to_a
-end
-
-puts "Queries executed: #{report.query_count}"
-puts "Total duration: #{report.total_duration_ms}ms"
-puts "Violations: #{report.violations.inspect}"
-puts "Queries:"
-report.queries.each do |q|
-  puts "  #{q[:duration_ms]}ms: #{q[:sql]}"
-end
-```
-
-**With Context**:
-
-```ruby
-result, report = QueryGuard.trace("process batch", context: { batch_id: 123, user_id: 456 }) do
-  Batch.find(123).process!
-end
-
-# Context is included in the report for correlation
-puts report.context  # => { batch_id: 123, user_id: 456 }
-```
-
-### 3. RSpec Matchers
-
-Test query performance in your specs:
-
-```ruby
-require "query_guard/rspec"
-
-RSpec.describe UsersController, type: :controller do
-  describe "GET #index" do
-    it "stays within query budget" do
-      expect {
-        get :index
-      }.to_not exceed_query_budget(count: 10, duration_ms: 500)
-    end
-    
-    # Or use named budgets defined in config
-    it "respects users#index budget" do
-      expect {
-        get :index
-      }.to_not exceed_query_budget("users#index")
-    end
-  end
-end
-```
-
-**Helper Method**:
-
-```ruby
-RSpec.describe "batch processing" do
-  it "processes batch efficiently" do
-    report = within_query_budget(count: 50, duration_ms: 2000) do
-      Batch.process_all
-    end
-    
-    expect(report.query_count).to be < 50
-  end
-end
-```
-
-### 4. SQL Fingerprinting & Statistics
-
-Track query patterns across your application:
-
-```ruby
-# In console or background job
-QueryGuard::Fingerprint.record("SELECT * FROM users WHERE id = 123", 45.2)
-QueryGuard::Fingerprint.record("SELECT * FROM users WHERE id = 456", 32.1)
-
-# Get stats for a specific fingerprint
-fp = QueryGuard::Fingerprint.generate("SELECT * FROM users WHERE id = ?")
-stats = QueryGuard::Fingerprint.stats_for(fp)
-
-puts stats[:count]              # => 2
-puts stats[:total_duration_ms]  # => 77.3
-puts stats[:min_duration_ms]    # => 32.1
-puts stats[:max_duration_ms]    # => 45.2
-puts stats[:first_seen_at]
-puts stats[:last_seen_at]
-
-# Get top queries by various metrics
-QueryGuard::Fingerprint.top_by_count(10)         # Most frequently executed
-QueryGuard::Fingerprint.top_by_duration(10)      # Highest total time
-QueryGuard::Fingerprint.top_by_avg_duration(10)  # Slowest on average
-```
-
-**Fingerprinting normalizes SQL**:
-- Removes string and numeric literals
-- Collapses whitespace
-- Normalizes `IN (...)` lists
-- Returns consistent SHA1 hash
-
-```ruby
-# These all produce the same fingerprint:
-QueryGuard::Fingerprint.generate("SELECT * FROM users WHERE id = 1")
-QueryGuard::Fingerprint.generate("SELECT * FROM users WHERE id = 999")
-QueryGuard::Fingerprint.generate("SELECT  *  FROM users WHERE id = 42")
-# All normalize to: "select * from users where id = ?"
-```
-
-### 5. Security Features (Existing)
-
-QueryGuard includes built-in security detection:
-
-- **SQL Injection Detection**: Flags suspicious patterns (OR 1=1, UNION SELECT, etc.)
-- **Unusual Query Patterns**: Rate limiting per actor (IP/user)
-- **Data Exfiltration**: Monitors large responses and suspicious endpoints
-- **Mass Assignment**: Detects unpermitted parameters
-
-```ruby
-config.enable_security = true
-config.detect_sql_injection = true
-config.detect_unusual_query_pattern = true
-config.max_queries_per_minute_per_actor = 300
-
-# Custom actor resolver
-config.actor_resolver = ->(env) {
-  env["warden"].user&.id || env["action_dispatch.remote_ip"]
-}
-```
-
-### 6. Export & Monitoring
-
-Export query data to external services:
-
-```ruby
-config.base_url = "https://your-monitoring-service.com"
-config.api_key = ENV["MONITORING_API_KEY"]
-config.project = "my_rails_app"
-config.env = Rails.env
-config.export_mode = :async  # Don't block requests
-```
-
-Exported data includes:
-- Query statements with fingerprints
-- Durations and timestamps
-- Budget violations
-- Security threat events
-- Request context (controller, action, user, etc.)
-
-## 📊 Use Cases
-
-### Development
-
-```ruby
-# In Rails console
-result, report = QueryGuard.trace("diagnose N+1") do
-  Post.limit(10).each { |post| post.comments.to_a }
-end
-
-puts "Queries: #{report.query_count}"  # Spot N+1 problems immediately
-report.queries.each { |q| puts q[:sql] }
-```
-
-### Testing (CI)
-
-```ruby
-# spec/support/query_guard.rb
-RSpec.configure do |config|
-  config.around(:each, :query_budget) do |example|
-    metadata = example.metadata
-    budget = metadata[:query_budget]
-    
-    expect {
-      example.run
-    }.to_not exceed_query_budget(**budget)
-  end
-end
-
-# spec/controllers/users_controller_spec.rb
-RSpec.describe UsersController do
-  describe "GET #index", :query_budget, query_budget: { count: 5, duration_ms: 200 } do
-    it "loads users" do
-      get :index
-      expect(response).to be_successful
-    end
-  end
-end
-```
-
-### Production Monitoring
+## Quick start
 
 ```ruby
 # config/initializers/query_guard.rb
 QueryGuard.configure do |config|
-  config.enabled_environments = [:production]
-  config.budget.mode = :notify
-  
-  config.budget.for("api/v1/users#index", count: 10, duration_ms: 100)
-  config.budget.for("api/v1/posts#feed", count: 15, duration_ms: 150)
-  
-  config.budget.on_violation = ->(key, violation) {
-    # Alert when budgets exceeded in production
-    Datadog::Statsd.new.increment("query.budget.exceeded", tags: [
-      "endpoint:#{key}",
-      "type:#{violation[:type]}"
-    ])
-  }
+  config.budget.mode = :log                      # :log, :notify or :raise
+  config.budget.for("posts#index", count: 10, duration_ms: 200)
+  config.budget.for("posts#show",  count: 5)
+  config.budget.for_job("EmailJob", count: 50)
 end
 ```
 
-## 🔧 API Reference
+## Enforcement modes
 
-### QueryGuard.configure
+| Mode | Behaviour | Good for |
+|---|---|---|
+| `:log` | Writes a warning to the Rails log | production, first rollout |
+| `:notify` | Calls your `on_violation` callback | Sentry, Datadog, Slack |
+| `:raise` | Raises `QueryGuard::Budget::Violation` | tests and CI |
 
-Configure QueryGuard settings. See Configuration section above.
+```ruby
+config.budget.mode = :notify
+config.budget.on_violation = ->(violation) { Sentry.capture_message(violation.inspect) }
+```
 
-### QueryGuard.trace(label, context: {}, &block)
+## Tracing in the console or in code
 
-Trace a block of code and capture query statistics.
+```ruby
+result, report = QueryGuard.trace("dashboard") { DashboardBuilder.call(user) }
+report.query_count
+report.total_duration_ms
+```
 
-**Arguments**:
-- `label` (String): Descriptive label for the trace
-- `context` (Hash): Additional context (user_id, batch_id, etc.)
-- `&block`: Code to trace
-
-**Returns**: `[result, report]` tuple
-
-### QueryGuard::Budget
-
-**Methods**:
-- `.for(key, **limits)`: Define budget for controller action
-- `.for_job(job, **limits)`: Define budget for background job
-- `.mode=`: Set enforcement mode (`:log`, `:notify`, `:raise`)
-- `.on_violation=`: Set callback for `:notify` mode
-
-### QueryGuard::Fingerprint
-
-**Methods**:
-- `.generate(sql)`: Generate fingerprint for SQL
-- `.normalize(sql)`: Normalize SQL query
-- `.record(sql, duration_ms)`: Record query execution
-- `.stats_for(fingerprint)`: Get stats for fingerprint
-- `.top_by_count(limit)`: Top queries by count
-- `.top_by_duration(limit)`: Top queries by total duration
-- `.top_by_avg_duration(limit)`: Top queries by average duration
-- `.reset!`: Clear all stats
-
-### RSpec Matchers
+## RSpec
 
 ```ruby
 require "query_guard/rspec"
 
-expect { code }.to_not exceed_query_budget(count: 10)
-expect { code }.to_not exceed_query_budget(count: 10, duration_ms: 500)
-expect { code }.to_not exceed_query_budget("users#index")
+it "stays within budget" do
+  expect { get "/posts" }.to_not exceed_query_budget(count: 10)
+end
 
-report = within_query_budget(count: 10) { code }
+# or reuse a named budget
+it "respects the posts#index budget" do
+  expect { get "/posts" }.to_not exceed_query_budget("posts#index")
+end
 ```
 
-## 🧪 Testing
+## Configuration reference
 
-Run the test suite:
+| Option | Default | Description |
+|---|---|---|
+| `enabled_environments` | `[:development, :test]` | Environments where QueryGuard is active |
+| `max_queries_per_request` | `100` | Global fallback query limit |
+| `max_duration_ms_per_query` | `100.0` | Queries slower than this are flagged as slow |
+| `budget.mode` | `:log` | Enforcement mode |
+| `budget.for(key, count:, duration_ms:)` | none | Budget for a `controller#action` |
+| `budget.for_job(job, count:, duration_ms:)` | none | Budget for a background job (only checked via `QueryGuard.trace` for now) |
+| `stats_path` | `tmp/query_guard/stats.json` | Where per-action stats are written (`nil` disables) |
+
+## Stats file for editor tooling
+
+After each request with a known `controller#action`, QueryGuard writes the latest
+counts to `tmp/query_guard/stats.json`. Change the location with
+`config.stats_path = "..."`, or set it to `nil` to turn this off.
+
+```json
+{
+  "schema_version": 1,
+  "actions": {
+    "posts#index": { "query_count": 48, "total_duration_ms": 312.4, "budget": { "count": 10 },
+                     "violations": ["budget_exceeded_count"], "updated_at": "..." }
+  }
+}
+```
+
+## CI
+
+Run your test suite with budgets in `:raise` mode and the build fails when a
+budget is exceeded:
+
+```ruby
+# config/environments/test.rb or spec/rails_helper.rb
+QueryGuard.config.budget.mode = :raise
+```
+
+## Try it
+
+A runnable demo with a deliberate N+1 lives in [examples/demo](examples/demo):
 
 ```bash
+gem install activerecord sqlite3
+ruby -Ilib examples/demo/demo.rb
+```
+## Not included
+
+The migration risk analyzer, the `queryguard` CLI, the SaaS uploader and the
+security checks are no longer part of the gem. Their code is kept in
+[extracted/](extracted) until it moves to separate gems. For migration safety use
+[Strong Migrations](https://github.com/ankane/strong_migrations). See the
+[CHANGELOG](CHANGELOG.md).
+
+## Contributing
+
+```bash
+git clone https://github.com/Chitradevi36/query_guard.git
+cd query_guard
+bundle install
 bundle exec rspec
 ```
 
-## 📄 License
+Bug reports and pull requests are welcome at
+[github.com/Chitradevi36/query_guard](https://github.com/Chitradevi36/query_guard/issues).
 
-MIT License. See [LICENSE.txt](LICENSE.txt) for details.
+## License
 
-## 🙏 Contributing
-
-Contributions welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch
-3. Write tests for your changes
-4. Submit a pull request
-
-## 📮 Support
-
-- Issues: [GitHub Issues](https://github.com/Chitradevi36/query_guard/issues)
-- Documentation: This README
-- Example Rails App: [Coming soon]
-
----
-
-Built with ❤️ to make Rails query performance monitoring delightful.
->>>>>>> 2fd3b3b87eaac58f779bc220c6bff2389c1b1c7b
-
+MIT. See [LICENSE.txt](LICENSE.txt).

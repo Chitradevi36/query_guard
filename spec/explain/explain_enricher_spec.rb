@@ -1,4 +1,4 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 require "spec_helper"
 
@@ -409,6 +409,7 @@ RSpec.describe QueryGuard::Explain::ExplainEnricher do
         logger_mock = instance_double(Logger)
         enricher_with_logger = described_class.new(mock_adapter, logger: logger_mock)
 
+        allow(logger_mock).to receive(:debug)
         expect(logger_mock).to receive(:warn).at_least(:once)
 
         result = enricher_with_logger.enrich(original, query)
@@ -439,6 +440,7 @@ RSpec.describe QueryGuard::Explain::ExplainEnricher do
         logger_mock = instance_double(Logger)
         enricher_with_logger = described_class.new(mock_adapter, logger: logger_mock)
 
+        allow(logger_mock).to receive(:debug)
         expect(logger_mock).to receive(:warn).at_least(:once)
 
         result = enricher_with_logger.enrich([], query)

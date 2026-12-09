@@ -1,6 +1,5 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 require "securerandom"
-require "query_guard/security"
 
 module QueryGuard
   class Error < StandardError; end
@@ -37,11 +36,14 @@ module QueryGuard
       Thread.current[:query_guard_context] = context
       
       # Legacy: Also initialize old stats hash for backward compatibility
-      Thread.current[:query_guard_stats] = { 
-        count: 0, 
-        total_duration_ms: 0.0, 
+      Thread.current[:query_guard_stats] = {
+        request_id: SecureRandom.hex(8),
+        count: 0,
+        total_duration_ms: 0.0,
         violations: [],
-        response_bytes: 0 
+        fingerprints: Hash.new(0),
+        queries: [],
+        response_bytes: 0
       }
 
       status, headers, body = @app.call(env)
@@ -52,9 +54,12 @@ module QueryGuard
       # Run all registered analyzers
       findings = @config.analyzer_registry.analyze(context, @config)
       
+      # Enforce the per-action query budget and export stats
+      check_budget!(env)
+
       # Check and report findings
       check_and_report!(context, findings)
-      
+
       [status, headers, proxied_body]
     ensure
       Thread.current[:query_guard_context] = nil
@@ -62,6 +67,29 @@ module QueryGuard
     end
 
     private
+
+    # "posts#index" for Rails requests, nil when the action is unknown.
+    def action_key(env)
+      params = env["action_dispatch.request.parameters"]
+      return nil unless params && params["controller"] && params["action"]
+
+      "#{params['controller']}##{params['action']}"
+    end
+
+    def check_budget!(env)
+      key = action_key(env)
+      stats = Thread.current[:query_guard_stats]
+      return unless key && stats
+
+      budget = @config.budget
+      violations = budget.check(key, stats)
+
+      if (path = @config.stats_path)
+        StatsWriter.new(path).record(key, stats, budget: budget.budget_for(key), violations: violations)
+      end
+
+      budget.enforce!(key, violations)
+    end
 
     def rails_env
       if defined?(Rails) && Rails.respond_to?(:env)
@@ -115,8 +143,6 @@ module QueryGuard
                   "too_many_queries: count=#{v[:count]} limit=#{v[:limit]}"
                 when :slow_query
                   "slow_query: #{v[:duration_ms]}ms SQL=#{truncate_sql(v[:sql])}"
-                when :select_star
-                  "select_star: SQL=#{truncate_sql(v[:sql])}"
                 else
                   v[:type].to_s
                 end
@@ -130,8 +156,6 @@ module QueryGuard
           "too_many_queries: count=#{v[:count]} limit=#{v[:limit]}"
         when :slow_query
           "slow_query: #{v[:duration_ms]}ms SQL=#{truncate_sql(v[:sql])}"
-        when :select_star
-          "select_star: SQL=#{truncate_sql(v[:sql])}"
         when :sql_injection_suspected
           "sql_injection_suspected: SQL=#{truncate_sql(v[:sql])}"
         when :possible_data_exfiltration_query

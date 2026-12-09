@@ -1,4 +1,4 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 require "spec_helper"
 
@@ -10,7 +10,7 @@ RSpec.describe QueryGuard::Config do
       expect(config.analyzer_registry).to be_a(QueryGuard::Analyzers::Registry)
       expect(config.analyzer_registry.registered?(:slow_query)).to be true
       expect(config.analyzer_registry.registered?(:query_count)).to be true
-      expect(config.analyzer_registry.registered?(:select_star)).to be true
+      expect(config.analyzer_registry.registered?(:select_star)).to be false
     end
 
     it "sets default severity levels" do
@@ -18,7 +18,6 @@ RSpec.describe QueryGuard::Config do
       
       expect(config.slow_query_severity).to eq(:warn)
       expect(config.query_count_severity).to eq(:warn)
-      expect(config.select_star_severity).to eq(:warn)
     end
 
     it "initializes disabled_analyzers as empty" do
@@ -90,7 +89,6 @@ RSpec.describe QueryGuard::Config do
       expect(config.enabled_environments).to eq(%i[development test])
       expect(config.max_queries_per_request).to eq(100)
       expect(config.max_duration_ms_per_query).to eq(100.0)
-      expect(config.block_select_star).to be false
       expect(config.raise_on_violation).to be false
     end
   end

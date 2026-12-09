@@ -1,5 +1,6 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 module QueryGuard
-  VERSION = "0.5.2"
+  VERSION = "1.0.0.beta1"
 end
+

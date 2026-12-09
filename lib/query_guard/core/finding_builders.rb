@@ -1,4 +1,4 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 module QueryGuard
   module Core
@@ -24,6 +24,7 @@ module QueryGuard
           message: "Query took #{duration_ms.round(2)}ms (limit: #{threshold_ms}ms)",
           sql: query&.sql,
           metadata: {
+            sql: query&.sql,
             duration_ms: duration_ms,
             threshold_ms: threshold_ms
           },
@@ -78,7 +79,7 @@ module QueryGuard
             sql: query&.sql
           },
           recommendations: [
-            "Specify only required columns explicitly",
+            "Explicitly specify only the required columns",
             "Reduces bandwidth and improves query efficiency",
             "Makes schema changes less error-prone",
             "Enables better query optimization by the database"

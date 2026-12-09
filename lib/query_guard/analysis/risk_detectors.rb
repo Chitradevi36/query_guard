@@ -1,4 +1,4 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 module QueryGuard
   module Analysis
@@ -7,8 +7,8 @@ module QueryGuard
     class RiskDetector
       attr_reader :name
 
-      def initialize(name)
-        @name = name.to_sym
+      def initialize(name = nil)
+        @name = (name || self.class.name.to_s.split("::").last).to_sym
       end
 
       # Analyze a query and return risks
@@ -62,8 +62,8 @@ module QueryGuard
     class MissingIndexRiskDetector < RiskDetector
       # Patterns that often indicate missing indexes
       FULL_TABLE_SCAN_INDICATORS = [
-        /\bWHERE\b.*\b(?:LIKE|ILIKE|REGEXP)\b/i,  # LIKE on non-indexed column
-        /\bON\b.*\b(?:FUNCTION|CAST|COALESCE)\b/i  # Function in JOIN condition
+        /\b(?:LIKE|ILIKE)\s+['"]%|\bREGEXP\b/i,  # leading-wildcard LIKE / REGEXP (cannot use a b-tree index)
+        /\bON\b[^;]*?\b(?:LOWER|UPPER|CAST|COALESCE|TRIM|DATE|DATE_TRUNC|SUBSTR|SUBSTRING|LENGTH|CONCAT|TO_CHAR)\s*\(/i  # Function in JOIN condition
       ].freeze
 
       def initialize
@@ -134,7 +134,7 @@ module QueryGuard
 
         # Count JOIN keywords (crude heuristic)
         join_count = sql.scan(/\bJOIN\b/i).length
-        return risks if join_count < COMPLEX_JOIN_TABLE_COUNT
+        return risks if join_count + 1 < COMPLEX_JOIN_TABLE_COUNT
 
         risks << {
           pattern: :many_joins,
@@ -187,7 +187,8 @@ module QueryGuard
 
     # Detects UNION queries (can be slower than OR)
     class UnionRiskDetector < RiskDetector
-      UNION_PATTERN = /\bUNION\b/i.freeze
+      # UNION that is not UNION ALL (plain UNION sorts to remove duplicates)
+      UNION_PATTERN = /\bUNION\b(?!\s+ALL\b)/i.freeze
 
       def initialize
         super(:union_risk)
@@ -197,20 +198,15 @@ module QueryGuard
         risks = []
         return risks unless matches_pattern?(query.sql, UNION_PATTERN)
 
-        # UNION ALL is better than UNION (no sorting)
-        has_union_all = query.sql.match?(/\bUNION\s+ALL\b/i)
-
-        risks << {
+                risks << {
           pattern: :union_query,
-          risk_level: has_union_all ? :low : :medium,
-          message: "UNION #{'ALL' if has_union_all} query; consider OR clause or application-level merging",
+          risk_level: :low,
+          message: "UNION removes duplicates by sorting; consider UNION ALL if duplicates are acceptable",
           metadata: {
-            has_union_all: has_union_all,
-            recommendation: has_union_all ? "Consider OR instead" : "Use UNION ALL instead of UNION",
-            impact: "Sorting overhead if UNION (not ALL)"
+            recommendation: "Use UNION ALL instead of UNION when duplicate rows are not a concern",
+            impact: "Sorting overhead"
           }
         }
-
         risks
       end
     end

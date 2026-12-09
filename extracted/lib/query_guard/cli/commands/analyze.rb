@@ -27,10 +27,16 @@ module QueryGuard
             puts "(This may take a moment...)\n"
           end
 
-          # Find and analyze migration files
-          migration_files = find_migration_files(@path)
-          if migration_files.any?
-            puts "  Found #{migration_files.length} migration files" unless @options[:json] || @options[:format] == 'json'
+          # Find and analyze migration files strictly under db/migrate
+          migrations_dir = if @path.end_with?(File.join('db', 'migrate')) || File.basename(@path) == 'migrate'
+                             @path
+                           else
+                             File.join(@path, 'db', 'migrate')
+                           end
+
+          if Dir.exist?(migrations_dir)
+            migration_files = Dir.glob(File.join(migrations_dir, '*.rb'))
+            puts "  Found #{migration_files.length} migration files in #{migrations_dir}" unless @options[:json] || @options[:format] == 'json'
             findings = analyze_migrations(migration_files)
           else
             findings = []

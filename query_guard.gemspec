@@ -1,4 +1,4 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 require_relative "lib/query_guard/version"
 
@@ -8,8 +8,8 @@ Gem::Specification.new do |spec|
   spec.authors = ["Chitradevi36"]
   spec.email = ["chitra.rajaguru123@gmail.com"]
 
-  spec.summary = "Database migration safety analyzer for Rails"
-  spec.description = "Automatically detect risky migration patterns (unsafe column removal, locking operations, data loss) before they reach production."
+  spec.summary = "Per-request query budgets for Rails"
+  spec.description = "Per-request query budgets for Rails. Set limits per controller action, detect slow queries, and catch runaway SQL before it hits production."
   spec.homepage = "https://github.com/Chitradevi36/query_guard"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.0.0"
@@ -25,15 +25,11 @@ Gem::Specification.new do |spec|
 
 
   # Specify which files should be added to the gem when it is released.
-  spec.files = Dir.glob("lib/**/*") + Dir.glob("exe/**/*") + Dir.glob("sig/**/*") + %w[
+  spec.files = Dir.glob("lib/**/*") + Dir.glob("sig/**/*") + %w[
     README.md
     LICENSE.txt
     CHANGELOG.md
-    INDEX.md
-    DESIGN.md
   ]
-  spec.bindir = "exe"
-  spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
   # Uncomment to register a new dependency of your gem

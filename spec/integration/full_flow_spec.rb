@@ -1,4 +1,4 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 require "spec_helper"
 
@@ -9,11 +9,14 @@ RSpec.describe "QueryGuard Integration" do
     let(:middleware) { QueryGuard::Middleware.new(app, config) }
 
     before do
+      @previous_rack_env = ENV["RACK_ENV"]
+      ENV["RACK_ENV"] = "test"
       QueryGuard::Subscriber.install!(config)
     end
 
     after do
       QueryGuard::Subscriber.uninstall!
+      ENV["RACK_ENV"] = @previous_rack_env
     end
 
     def mock_sql_event(name, sql, duration_seconds)
@@ -62,19 +65,6 @@ RSpec.describe "QueryGuard Integration" do
       expect(status).to eq(200)
     end
 
-    it "detects SELECT * queries" do
-      config.enabled_environments = [:test]
-      config.block_select_star = true
-
-      env = { "RACK_ENV" => "test" }
-      status, _, _ = middleware.call(env) do |e|
-        mock_sql_event("Load", "SELECT * FROM users", 0.01)
-        [200, {}, ["OK"]]
-      end
-
-      expect(status).to eq(200)
-    end
-
     it "respects disabled analyzers" do
       config.enabled_environments = [:test]
       config.max_duration_ms_per_query = 50.0
@@ -109,12 +99,14 @@ RSpec.describe "QueryGuard Integration" do
       config.raise_on_violation = true
 
       env = { "RACK_ENV" => "test" }
-      
+
+      querying_app = lambda do |_env|
+        3.times { |i| mock_sql_event("Load", "SELECT #{i}", 0.01) }
+        [200, {}, ["OK"]]
+      end
+
       expect do
-        middleware.call(env) do |e|
-          3.times { |i| mock_sql_event("Load", "SELECT #{i}", 0.01) }
-          [200, {}, ["OK"]]
-        end
+        QueryGuard::Middleware.new(querying_app, config).call(env)
       end.to raise_error(QueryGuard::Error)
     end
   end

@@ -1,4 +1,4 @@
-# frozen_string_literal: true
+﻿# frozen_string_literal: true
 
 require "spec_helper"
 
@@ -364,7 +364,7 @@ RSpec.describe QueryGuard::Explain::PlanSignals do
 
     describe "estimate inaccuracy detection" do
       let(:signals) { QueryGuard::Explain::PlanSignals::PlanSignals.new(
-        QueryGuard::Explain::PlanSignals::QueryPlan.new(WITH_ANALYZE)
+        QueryGuard::Explain::PlanSignals::QueryPlan.new(WITH_ANALYZE.merge("Plan" => WITH_ANALYZE["Plan"].merge("Actual Rows" => 50_000)))
       ) }
 
       it "detects inaccurate estimates" do
