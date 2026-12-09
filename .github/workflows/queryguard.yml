@@ -40,6 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RAILS_VERSION: "~> 8.0"
+      BUNDLE_WITH: demo
 
     steps:
       - uses: actions/checkout@v4
