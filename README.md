@@ -38,16 +38,19 @@ keep the totals from creeping back up.
 
 ## Installation
 
+QueryGuard 1.0 is currently in beta, so ask for it explicitly. A plain
+`gem "query_guard"` still installs the older 0.5.2 release.
+
 ```ruby
 # Gemfile
-gem "query_guard", group: %i[development test]
+gem "query_guard", "~> 1.0.0.beta1", group: %i[development test]
 ```
 
 ```bash
 bundle install
 ```
 
-*Requires Ruby 3.0+. Tested on Rails 7.1 and 8.1.*
+*Requires Ruby 3.1+. Tested on Rails 7.1 and 8.1.*
 
 ## Quick start
 

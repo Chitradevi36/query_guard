@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.description = "Per-request query budgets for Rails. Set limits per controller action, detect slow queries, and catch runaway SQL before it hits production."
   spec.homepage = "https://github.com/Chitradevi36/query_guard"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 3.0.0"
+  spec.required_ruby_version = ">= 3.1.0"
 
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
 

@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `QueryGuard::Subscriber.uninstall!`; added the `have_length` spec matcher used by existing specs.
 
 ### Changed
+- Minimum Ruby version is now 3.1 (the oldest version covered by CI).
 - Refocused README and gemspec description on per-request query budgets.
 - Fixed placeholder repository URLs and removed v1.0/v2.0 labels from the README.
 
