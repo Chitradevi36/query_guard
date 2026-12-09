@@ -18,6 +18,8 @@ over, QueryGuard logs it, notifies you, or raises, depending on the mode you pic
 [QueryGuard::Budget] posts#index: Query count exceeded (11 > 5)
 ```
 
+Read the background: [Why Bullet Isn't Enough: Per-Request Query Budgets for Rails](https://dev.to/chitradevi36/why-bullet-isnt-enough-per-request-query-budgets-for-rails-33eh)
+
 ## Why QueryGuard?
 
 Bullet and Prosopite find N+1 patterns. QueryGuard answers a different question:

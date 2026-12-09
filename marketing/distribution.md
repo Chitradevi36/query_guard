@@ -1,4 +1,4 @@
-# Phase 2 distribution kit
+﻿# Phase 2 distribution kit
 
 Nothing here has been posted. Every item needs you to review it and publish it
 from your own accounts. Adjust the wording so it sounds like you.
@@ -23,7 +23,7 @@ Submit at https://rubyweekly.com/ (the "submit a link" form).
 > reasonable queries, which N+1 detectors don't flag. Introduces per-action query
 > budgets with log, notify and raise modes, plus an RSpec matcher, via the
 > QueryGuard gem.
-> <link to dev.to post>
+> https://dev.to/chitradevi36/why-bullet-isnt-enough-per-request-query-budgets-for-rails-33eh
 
 ## r/ruby and r/rails
 
@@ -40,7 +40,7 @@ Check each subreddit's self-promotion rules first and tag it as a project post.
 > config.budget.for("posts#index", count: 10, duration_ms: 200)
 > ```
 >
-> It also has an RSpec matcher (`exceed_query_budget`). Repo: <link>.
+> It also has an RSpec matcher (`exceed_query_budget`). Repo: https://dev.to/chitradevi36/why-bullet-isnt-enough-per-request-query-budgets-for-rails-33eh.
 > I'd like to know whether the per-action budget idea fits how your team works, and
 > what's missing before you'd try it.
 
@@ -51,7 +51,7 @@ Check each subreddit's self-promotion rules first and tag it as a project post.
 > QueryGuard lets you set a maximum query count per Rails controller action and
 > raise (in CI) or log (in production) when a request exceeds it. N+1 detectors
 > find wasteful patterns; this catches the endpoint that grew to 50 reasonable
-> queries. Open source, MIT. <link>
+> queries. Open source, MIT. https://dev.to/chitradevi36/why-bullet-isnt-enough-per-request-query-budgets-for-rails-33eh
 
 Post it when you can watch the thread for a few hours and answer comments.
 
@@ -63,7 +63,7 @@ Post it when you can watch the thread for a few hours and answer comments.
    for the front end.
 3. `config.budget.for("posts#index", count: 10)`. Log in production, raise in CI.
 4. Screenshot of the demo output (`posts#index: Query count exceeded (11 > 5)`).
-5. It also ships an RSpec matcher. Repo: <link>
+5. It also ships an RSpec matcher. Repo: https://dev.to/chitradevi36/why-bullet-isnt-enough-per-request-query-budgets-for-rails-33eh
 
 ## Ruby Discord / Slack
 

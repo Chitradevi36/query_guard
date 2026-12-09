@@ -1,8 +1,10 @@
----
+﻿---
 title: "Why Bullet Isn't Enough: Per-Request Query Budgets for Rails"
 tags: ruby, rails, performance, activerecord
-canonical_url: (set after publishing)
+published: https://dev.to/chitradevi36/why-bullet-isnt-enough-per-request-query-budgets-for-rails-33eh
 ---
+
+![QueryGuard demo: posts#index exceeds its query budget](https://raw.githubusercontent.com/Chitradevi36/query_guard/main/examples/demo/demo.gif)
 
 Bullet is one of the best things that ever happened to Rails performance. It
 tells you when you have an N+1 and when you eager-load something you never use.
@@ -13,7 +15,7 @@ nothing about it is *wrong*.
 
 ## The endpoint with 48 perfectly good queries
 
-Picture a dashboard action. Someone added a recent-activity panel last year. Then
+Picture a dashboard action (a hypothetical one). Someone added a recent-activity panel last year. Then
 a billing summary. Then a notifications badge. Each one loads its data with a
 clean, eager-loaded query. No N+1 anywhere. Bullet is quiet.
 
@@ -46,7 +48,7 @@ When a request goes over, you hear about it:
 ```
 
 That line comes from the demo in the repo, a ten-post index with a deliberate
-N+1 against a budget of 5. The same budget would also catch the 48-query
+N+1 against a budget of 5. The same kind of budget would also catch the 48-query
 dashboard, which is the case an N+1 detector can't see.
 
 ## Three ways to enforce it
@@ -81,12 +83,14 @@ creeping back up afterwards.
 
 ## Try it
 
+QueryGuard 1.0 is in beta, so ask for it explicitly:
+
 ```ruby
-gem "query_guard", group: %i[development test]
+gem "query_guard", "~> 1.0.0.beta1", group: %i[development test]
 ```
 
-- Repo and demo: https://github.com/Chitradevi36/query_guard
-- Run the demo: `ruby -Ilib examples/demo/demo.rb`
+- Repo: https://github.com/Chitradevi36/query_guard
+- To run the demo, clone the repo and run `ruby -Ilib examples/demo/demo.rb` (it needs the `activerecord` and `sqlite3` gems).
 
 I'd like to hear which budget numbers feel right for your app, and what the first
 violation you catch turns out to be.
