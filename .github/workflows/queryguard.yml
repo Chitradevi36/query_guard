@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -35,3 +35,24 @@ jobs:
           fail_ci_if_error: false
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  rails8:
+    runs-on: ubuntu-latest
+    env:
+      RAILS_VERSION: "~> 8.0"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Install dependencies (Rails 8)
+        run: bundle install
+
+      - name: Run specs
+        run: bundle exec rspec
+
+      - name: Run demo
+        run: bundle exec ruby -Ilib examples/demo/demo.rb

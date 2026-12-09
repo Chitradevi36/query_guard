@@ -12,9 +12,10 @@ QueryGuard is a performance linter for your database layer. You declare how many
 queries (and how much DB time) an action is allowed to use. When a request goes
 over, QueryGuard logs it, notifies you, or raises, depending on the mode you pick.
 
+![QueryGuard demo: posts#index exceeds its query budget](examples/demo/demo.gif)
+
 ```
-[QueryGuard::Budget] posts#index: Query count exceeded (48 > 10)
-[QueryGuard::Budget] posts#index: Total duration exceeded (312.4ms > 200ms)
+[QueryGuard::Budget] posts#index: Query count exceeded (11 > 5)
 ```
 
 ## Why QueryGuard?
@@ -45,6 +46,8 @@ gem "query_guard", group: %i[development test]
 ```bash
 bundle install
 ```
+
+*Requires Ruby 3.0+. Tested on Rails 7.1 and 8.1.*
 
 ## Quick start
 
@@ -116,7 +119,7 @@ counts to `tmp/query_guard/stats.json`. Change the location with
 {
   "schema_version": 1,
   "actions": {
-    "posts#index": { "query_count": 48, "total_duration_ms": 312.4, "budget": { "count": 10 },
+    "posts#index": { "query_count": 11, "total_duration_ms": 0.29, "budget": { "count": 5 },
                      "violations": ["budget_exceeded_count"], "updated_at": "..." }
   }
 }

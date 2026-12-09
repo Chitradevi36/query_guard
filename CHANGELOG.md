@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0.beta1] - 2026-12-09
 
 ### Added
+- Rails 8 support: the `activesupport`/`rails` dependency cap is now `< 9.0`. Verified on Rails 7.1 and 8.1 (full spec suite and demo), with a Rails 8 job in CI.
 - GitHub Actions CI (Ruby 3.1-3.3) with SimpleCov coverage uploaded to Codecov.
 - `examples/demo`: a runnable demo with a deliberate N+1 that trips a budget.
 - The Rack middleware now enforces per-action budgets (`config.budget.for("posts#index", ...)`) on real requests using the configured mode (`:log`, `:notify`, `:raise`). Previously budgets were only checked by `QueryGuard.trace` and the RSpec matcher.
